@@ -157,7 +157,7 @@ function openLesson(id){
 function renderLesson(){
   const l=cur, S=stepsOf(l), c=l.chapter;
   const lg=(l.legend||"a:request g:response r:attack x:blocked").split(/\s(?=\w:)/).map(p=>[p[0],p.slice(2)]);
-  const legNames={a:"var(--blue)",g:"var(--green)",r:"var(--red)",x:"var(--red-soft)",k:"var(--amber)",v:"var(--violet)"};
+  const legNames={a:"#f7b731",g:"var(--green)",r:"var(--red)",x:"var(--red-soft)",k:"var(--amber)",v:"var(--violet)"};
   $("#main").innerHTML=`
   <div class="lesson">
     <div>
@@ -167,6 +167,7 @@ function renderLesson(){
           <div class="chips"><span class="chip">${l.min||8} min</span><span class="chip ${LV[l.level]||""}">${l.level}</span><span class="chip t">${S.length} steps</span></div></div>
         <p class="lsub">${md(l.sub)}</p>
         <div class="stage">
+          <div class="hud" id="hud"></div>
           <div class="stage-top"><div class="metrics" id="metrics"></div>
             <div class="ctl"><button class="btn" id="voiceBtn" title="Voice notes (V)"></button><button class="btn" id="slidesBtn" title="Slides mode (F)">${ico("slides")}Slides</button><button class="btn" id="replay" title="Replay (R)">${ico("clock")}Replay</button><button class="btn" id="pause" title="Pause (Space)"></button></div></div>
           <div class="svgwrap"><svg class="diagram" id="dg" viewBox="0 -20 1000 600" role="img" aria-label="Animated diagram for this step"></svg></div>
@@ -301,9 +302,8 @@ function drawDiagram(s0){
   const s=stateFor(s0), l=cur, svg=$("#dg"); if(!svg) return;
   svg.innerHTML="";
   const defs=svgEl("defs",{},svg);
-  const pat=svgEl("pattern",{id:"dots",width:24,height:24,patternUnits:"userSpaceOnUse"},defs);
-  svgEl("circle",{cx:2,cy:2,r:1.3,fill:"var(--dot)"},pat);
-  svgEl("rect",{x:0,y:-20,width:1000,height:620,fill:"url(#dots)"},svg);
+  if(window.ISO3D) ISO3D.stage(svg,defs);
+  else { const pat=svgEl("pattern",{id:"dots",width:24,height:24,patternUnits:"userSpaceOnUse"},defs); svgEl("circle",{cx:2,cy:2,r:1.3,fill:"var(--dot)"},pat); svgEl("rect",{x:0,y:-20,width:1000,height:620,fill:"url(#dots)"},svg); }
   // zones
   (s.zones||l.zones||[]).forEach(z=>{svgEl("rect",{class:"zone",x:z[0],y:z[1],width:z[2],height:z[3],rx:16},svg);const t=svgEl("text",{class:"zone-l",x:z[0]+14,y:z[1]+22},svg);t.textContent=z[4];});
   const shown=new Set(s.show&&s.show!=="*"?s.show.split(/\s+/):Object.keys(l.nodes));
@@ -328,7 +328,7 @@ function drawDiagram(s0){
     svgEl("path",{class:"edge "+f.t,d:f.cx==null?`M${x1},${y1} L${x2},${y2}`:`M${x1},${y1} Q${f.cx},${f.cy} ${x2},${y2}`},eg);
     svgEl("path",{class:"edge "+f.t,d:`M${x2-tx*10-ty*6},${y2-ty*10+tx*6} L${x2},${y2} L${x2-tx*10+ty*6},${y2-ty*10-tx*6}`,style:"stroke-dasharray:none"},eg);
     if(f.label) lblIn.push(f);
-    const pk=svgEl("circle",{class:"pk "+f.t,r:8,cx:x1,cy:y1,opacity:0},pg);
+    const pk=svgEl("circle",{class:"pk "+f.t,r:6.5,cx:x1,cy:y1,opacity:0,filter:window.ISO3D?"url(#i3glow)":null},pg); if(!window.ISO3D) pk.removeAttribute("filter");
     let bx=null; if(f.t==="x"){ const [bxX,bxY]=DGLayout.pt(f,.6); bx=svgEl("g",{opacity:0,transform:`translate(${bxX},${bxY})`},pg); svgEl("circle",{class:"blockc",r:12},bx); svgEl("path",{class:"blockx",d:"M-5,-5L5,5M5,-5L-5,5"},bx); }
     return {f,pk,bx,t:f.t,delay:i*0.55};
   });
@@ -337,9 +337,9 @@ function drawDiagram(s0){
     if(!shown.has(id)) return;
     const [x,y,label,icon,kind]=n;
     const g=svgEl("g",{class:`node k-${kind||"sys"}${dim.has(id)?" dim":""}${alarm.has(id)?" alarm":""}${prevShown.has(id)?"":" enter"}`,transform:`translate(${x},${y})`,style:`--t:translate(${x}px,${y}px);transform-origin:0 0`},ng);
-    svgEl("rect",{class:"n-depth",x:-50,y:-42,width:112,height:96,rx:18},g);
-    svgEl("rect",{class:"n-top",x:-56,y:-48,width:112,height:96,rx:18},g);
-    const ig=svgEl("g",{transform:"translate(-22.8,-22.8) scale(1.9)"},g); ig.innerHTML=`<g class="n-ico">${IC[icon]||IC.box}</g>`;
+    if(window.ISO3D) ISO3D.node(g,icon,kind||"sys",IC);
+    else { svgEl("rect",{class:"n-depth",x:-50,y:-42,width:112,height:96,rx:18},g); svgEl("rect",{class:"n-top",x:-56,y:-48,width:112,height:96,rx:18},g);
+      const ig=svgEl("g",{transform:"translate(-22.8,-22.8) scale(1.9)"},g); ig.innerHTML=`<g class="n-ico">${IC[icon]||IC.box}</g>`; }
     pill(g,0,76,label,"");
   });
   // badges + flow labels, placed so they don't collide
@@ -350,7 +350,8 @@ function drawDiagram(s0){
   prevShown=shown;
   // metrics
   const met=$("#metrics");
-  if(l.metrics&&met){ const vals=s.m||[]; met.innerHTML=l.metrics.map((lab,i)=>{let v=vals[i]==null?"—":String(vals[i]); let c=""; if(/^[!+~]/.test(v)){c={"!":"r","+":"g","~":"a"}[v[0]];v=v.slice(1);} return `<div class="metric ${c}"><b>${esc(lab)}</b><span>${esc(v)}</span></div>`;}).join(""); }
+  if(l.metrics&&met){ const vals=s.m||[]; met.innerHTML=l.metrics.map((lab,i)=>{let v=vals[i]==null?"—":String(vals[i]); let c=""; if(/^[!+~]/.test(v)){c={"!":"r","+":"g","~":"a"}[v[0]];v=v.slice(1);} const pc=v.match(/(\d+(?:\.\d+)?)\s*%/); const w=pc?Math.min(100,+pc[1]):(v==="—"?0:100); return `<div class="metric ${c}"><b>${esc(lab)}</b><span>${esc(v)}</span><i style="width:${w}%"></i></div>`;}).join(""); }
+  const hud=$("#hud"); if(hud){ const S=stepsOf(l), n=S.length; hud.innerHTML=`<span>STEP <b>${stepI+1}</b> / ${n}</span><span class="segs">${S.map((_,i)=>`<i class="${i<=stepI?"on":""}"></i>`).join("")}</span>`; }
   // animate
   geoNow=geo; t0=performance.now(); pauseAt=0; if(paused) pauseAt=t0;
   setPauseBtn(); if(!anim) anim=requestAnimationFrame(tick);
