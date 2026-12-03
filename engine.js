@@ -249,7 +249,7 @@ function renderPanel(s,S){
   }
   const vf=voiceFile(s);
   p.innerHTML=`<div class="ph"><span>STEP ${stepI+1} / ${S.length}</span><span class="tag ${TAGCLS[s.tag]||"concept"}">${TAGTXT[s.tag]||s.tag}</span></div>
-    <h2>${md(s.h)}</h2>${vf?`<div class="vn"><button class="vn-b" id="vnBtn" aria-label="Play voice note">${ico("play")}</button><div class="vn-m"><b>Voice note</b><div class="vn-bar"><i id="vnProg"></i></div></div><span class="vn-t mono" id="vnTime">0:00</span></div>`:""}<div class="pbody">${body}</div>
+    <h2>${md(s.h)}</h2>${vf?`<div class="vn"><img class="vn-av" src="img/guide-sm.jpg" alt="" width="36" height="36"><button class="vn-b" id="vnBtn" aria-label="Play voice note">${ico("play")}</button><div class="vn-m"><b>Your guide explains</b><div class="vn-bar"><i id="vnProg"></i></div></div><span class="vn-t mono" id="vnTime">0:00</span></div>`:""}<div class="pbody">${body}</div>
     <div class="pfoot"><div class="navbtns"><button class="btn" id="back" ${stepI===0?"disabled":""}>${ico("x").replace(IC.x,'<path d="M19 12H5M11 18l-6-6 6-6"/>')}Back</button>
     <button class="btn primary next" id="next">${nextS?`Next: ${esc(nextS.n)}`:(ALL[cur.g+1]?"Next lesson":"Course home")}<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     <div class="hint"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause · <kbd>V</kbd> voice · <kbd>F</kbd> slides</div></div>`;
@@ -472,6 +472,7 @@ function viewLearn(){
   $("#main").innerHTML=`
   <section class="card hero">
     <div>
+      <div class="guide-hi"><img src="img/guide.jpg" alt="Your guide" width="72" height="72"><div class="bubble"><b>Hey, I'm your guide.</b> I'll walk you through every lesson and talk you through the diagrams. Let's level up your security game.</div></div>
       <div class="eyebrow">${ALL.length} lessons · ${COURSE.length} chapters · ${totSteps} interactive steps</div>
       <h1>Your field guide for everyday InfoSec work.</h1>
       <p>Stuck on something at work? Open a <b>playbook</b> for step-by-step help. Want to understand it properly? Each lesson tells the story on a live network map: the problem, the attack, the fix, a real ticket from the job, plus deeper reading on how it works, the workflow and the tools.</p>
